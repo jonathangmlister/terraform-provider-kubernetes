@@ -553,6 +553,33 @@ func TestAccKubernetesPersistentVolumeClaimV1_volumeMode(t *testing.T) {
 	})
 }
 
+func TestAccKubernetesPersistentVolumeClaimV1_dataSource(t *testing.T) {
+	var conf corev1.PersistentVolumeClaim
+	name := fmt.Sprintf("tf-acc-test-%s", acctest.RandString(10))
+	name2 := fmt.Sprintf("%s-2", name)
+	resourceName := "kubernetes_persistent_volume_claim_v1.test"
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:          func() { testAccPreCheck(t) },
+		ProviderFactories: testAccProviderFactories,
+		CheckDestroy:      testAccCheckKubernetesPersistentVolumeClaimV1Destroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccKubernetesPersistentVolumeClaimV1Config_volumeDataSource(name, name2),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					testAccCheckKubernetesPersistentVolumeClaimV1Exists(resourceName, &conf),
+					resource.TestCheckResourceAttr(resourceName, "metadata.0.name", name),
+					resource.TestCheckResourceAttrSet(resourceName, "metadata.0.generation"),
+					resource.TestCheckResourceAttrSet(resourceName, "metadata.0.resource_version"),
+					resource.TestCheckResourceAttrSet(resourceName, "metadata.0.uid"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.data_source.kind", "PersistentVolumeClaim"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.data_source.name", name2),
+				),
+			},
+		},
+	})
+}
+
 func testAccCheckKubernetesPersistentVolumeClaimV1Destroy(s *terraform.State) error {
 	conn, err := testAccProvider.Meta().(KubeClientsets).MainClientset()
 	if err != nil {
@@ -1212,6 +1239,88 @@ func testAccKubernetesPersistentVolumeClaimV1Config_volumeMode(name, volumeMode 
   wait_until_bound = false
 }
 `, name, volumeMode)
+}
+
+func testAccKubernetesPersistentVolumeClaimV1Config_volumeDataSource(name string, name2 string) string {
+	return fmt.Sprintf(`resource "kubernetes_persistent_volume_claim_v1" "test" {
+  metadata {
+    name = %q
+  }
+
+  spec {
+    access_modes = ["ReadWriteOnce"]
+	data_source {
+      kind = "PersistentVolumeClaim"
+	  name = kubernetes_persistent_volume_claim_v1.test_2.metadata.0.name
+	}
+    resources {
+      requests = {
+        storage = "1Gi"
+      }
+    }
+  }
+
+  wait_until_bound = false
+}
+
+resource "kubernetes_persistent_volume_claim_v1" "test_2" {
+  metadata {
+    name = %q
+  }
+
+  spec {
+    access_modes = ["ReadWriteOnce"]
+    resources {
+      requests = {
+        storage = "1Gi"
+      }
+    }
+  }
+
+  wait_until_bound = false
+}
+`, name, name2)
+}
+
+func testAccKubernetesPersistentVolumeClaimV1Config_volumeDataSourceRef(name string, name2 string) string {
+	return fmt.Sprintf(`resource "kubernetes_persistent_volume_claim_v1" "test" {
+  metadata {
+    name = %q
+  }
+
+  spec {
+    access_modes = ["ReadWriteOnce"]
+	data_source_ref {
+      kind = "PersistentVolumeClaim"
+	  name = kubernetes_persistent_volume_claim_v1.test_2.metadata.0.name
+	}
+    resources {
+      requests = {
+        storage = "1Gi"
+      }
+    }
+  }
+
+  wait_until_bound = false
+}
+
+resource "kubernetes_persistent_volume_claim_v1" "test_2" {
+  metadata {
+    name = %q
+  }
+
+  spec {
+    access_modes = ["ReadWriteOnce"]
+    resources {
+      requests = {
+        storage = "1Gi"
+      }
+    }
+  }
+
+  wait_until_bound = false
+}
+`, name, name2)
 }
 
 func testAccCheckKubernetesPersistentVolumeClaimV1ForceNew(old, new *corev1.PersistentVolumeClaim, wantNew bool) resource.TestCheckFunc {

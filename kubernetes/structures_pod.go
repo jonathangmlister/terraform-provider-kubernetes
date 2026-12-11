@@ -696,7 +696,7 @@ func flattenPodEphemeralVolumeClaimTemplate(in *v1.PersistentVolumeClaimTemplate
 		att["metadata"] = []interface{}{m}
 	}
 
-	att["spec"] = flattenPersistentVolumeClaimSpec(in.Spec)
+	att["spec"] = flattenPersistentVolumeClaimSpec(in.Spec, nil)
 
 	return []interface{}{att}
 }

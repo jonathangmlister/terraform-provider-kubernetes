@@ -208,7 +208,7 @@ func flattenPersistentVolumeClaim(in []corev1.PersistentVolumeClaim, d *schema.R
 	for i, pvc := range in {
 		pvcs[i] = map[string]interface{}{
 			"metadata": flattenMetadataFields(pvc.ObjectMeta),
-			"spec":     flattenPersistentVolumeClaimSpec(pvc.Spec),
+			"spec":     flattenPersistentVolumeClaimSpec(pvc.Spec, nil),
 		}
 	}
 	return pvcs

@@ -13,10 +13,25 @@ import (
 
 // Flatteners
 
-func flattenPersistentVolumeClaimSpec(in corev1.PersistentVolumeClaimSpec) []interface{} {
+func flattenPersistentVolumeClaimSpec(in corev1.PersistentVolumeClaimSpec, d *schema.ResourceData) []interface{} {
 	att := make(map[string]interface{})
 	att["access_modes"] = flattenPersistentVolumeAccessModes(in.AccessModes)
 	att["resources"] = flattenResourceRequirements(in.Resources)
+	/* If we supply schema.ResourceData, that means this is a bare spec and Kubernetes may
+	 * have set data_source or data_source_ref. Ignore if user left unset.
+	 * Else, it is a template in, e.g., a StatefulSet and the fields must have been user-set
+	 */
+	user_set_ds, user_set_dsr := true, true
+	if d != nil {
+		_, user_set_ds = d.GetOk("spec.0.data_source")
+		_, user_set_dsr = d.GetOk("spec.0.data_source_ref")
+	}
+	if in.DataSource != nil && user_set_ds {
+		att["data_source"] = flattenTypedLocalObjectReference(in.DataSource)
+	}
+	if in.DataSourceRef != nil && user_set_dsr {
+		att["data_source_ref"] = flattenTypedObjectReference(in.DataSourceRef)
+	}
 	if in.Selector != nil {
 		att["selector"] = flattenLabelSelector(in.Selector)
 	}
@@ -77,7 +92,17 @@ func expandPersistentVolumeClaimSpec(l []interface{}) (*corev1.PersistentVolumeC
 	if err != nil {
 		return nil, err
 	}
+	dataSource, err := expandTypedLocalObjectReference(in["data_source"].([]interface{}))
+	if err != nil {
+		return nil, err
+	}
+	dataSourceRef, err := expandTypedObjectReference(in["data_source_ref"].([]interface{}))
+	if err != nil {
+		return nil, err
+	}
 	obj.AccessModes = expandPersistentVolumeAccessModes(in["access_modes"].(*schema.Set).List())
+	obj.DataSource = dataSource
+	obj.DataSourceRef = dataSourceRef
 	obj.Resources = *resourceRequirements
 	if v, ok := in["selector"].([]interface{}); ok && len(v) > 0 {
 		obj.Selector = expandLabelSelector(v)

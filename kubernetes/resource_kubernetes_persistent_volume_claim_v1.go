@@ -188,7 +188,7 @@ func resourceKubernetesPersistentVolumeClaimV1Read(ctx context.Context, d *schem
 	if err != nil {
 		return diag.FromErr(err)
 	}
-	err = d.Set("spec", flattenPersistentVolumeClaimSpec(claim.Spec))
+	err = d.Set("spec", flattenPersistentVolumeClaimSpec(claim.Spec, d))
 	if err != nil {
 		return diag.FromErr(err)
 	}

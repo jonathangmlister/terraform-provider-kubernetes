@@ -290,3 +290,11 @@ func TestFlattenMetadata(t *testing.T) {
 		})
 	}
 }
+
+func TestFlattenTypedLocalObjectRef(t *testing.T) {
+	t.Parallel()
+}
+
+func TestFlattenTypedObjectRef(t *testing.T) {
+	t.Parallel()
+}

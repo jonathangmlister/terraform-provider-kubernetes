@@ -12,8 +12,10 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	api "k8s.io/api/core/v1"
+	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/utils/ptr"
 )
 
 func IdParts(id string) (string, string, error) {
@@ -724,4 +726,66 @@ func flattenPersistentVolumeMountOptions(in []string) *schema.Set {
 		out[i] = string(v)
 	}
 	return schema.NewSet(schema.HashString, out)
+}
+
+func flattenTypedLocalObjectReference(in *corev1.TypedLocalObjectReference) []interface{} {
+	att := make(map[string]interface{})
+	if in.APIGroup != nil {
+		att["api_group"] = in.APIGroup
+	}
+	att["kind"] = in.Kind
+	att["name"] = in.Name
+	return []interface{}{att}
+}
+
+func flattenTypedObjectReference(in *corev1.TypedObjectReference) []interface{} {
+	att := make(map[string]interface{})
+	if in.APIGroup != nil {
+		att["api_group"] = in.APIGroup
+	}
+	att["kind"] = in.Kind
+	att["name"] = in.Name
+	if in.Namespace != nil {
+		att["namespace"] = in.Namespace
+	}
+	return []interface{}{att}
+}
+
+func expandTypedLocalObjectReference(l []interface{}) (*corev1.TypedLocalObjectReference, error) {
+	obj := &corev1.TypedLocalObjectReference{}
+	if len(l) == 0 || l[0] == nil {
+		return obj, nil
+	}
+	in := l[0].(map[string]interface{})
+	if v, ok := in["api_group"].(string); ok && v != "" {
+		obj.APIGroup = ptr.To(v)
+	}
+	if v, ok := in["kind"].(string); ok {
+		obj.Kind = v
+	}
+	if v, ok := in["name"].(string); ok {
+		obj.Name = v
+	}
+	return obj, nil
+}
+
+func expandTypedObjectReference(l []interface{}) (*corev1.TypedObjectReference, error) {
+	obj := &corev1.TypedObjectReference{}
+	if len(l) == 0 || l[0] == nil {
+		return obj, nil
+	}
+	in := l[0].(map[string]interface{})
+	if v, ok := in["api_group"].(string); ok && v != "" {
+		obj.APIGroup = ptr.To(v)
+	}
+	if v, ok := in["kind"].(string); ok {
+		obj.Kind = v
+	}
+	if v, ok := in["name"].(string); ok {
+		obj.Name = v
+	}
+	if v, ok := in["namespace"].(string); ok && v != "" {
+		obj.Namespace = ptr.To(v)
+	}
+	return obj, nil
 }
