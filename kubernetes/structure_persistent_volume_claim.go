@@ -106,12 +106,7 @@ func expandPersistentVolumeClaimSpec(l []interface{}) (*corev1.PersistentVolumeC
 		}
 		obj.DataSourceRef = dataSourceRef
 	}
-	dataSourceRef, err := expandTypedObjectReference(in["data_source_ref"].([]interface{}))
-	if err != nil {
-		return nil, err
-	}
 	obj.AccessModes = expandPersistentVolumeAccessModes(in["access_modes"].(*schema.Set).List())
-	obj.DataSourceRef = dataSourceRef
 	obj.Resources = *resourceRequirements
 	if v, ok := in["selector"].([]interface{}); ok && len(v) > 0 {
 		obj.Selector = expandLabelSelector(v)
