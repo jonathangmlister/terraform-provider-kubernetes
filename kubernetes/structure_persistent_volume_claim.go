@@ -92,16 +92,25 @@ func expandPersistentVolumeClaimSpec(l []interface{}) (*corev1.PersistentVolumeC
 	if err != nil {
 		return nil, err
 	}
-	dataSource, err := expandTypedLocalObjectReference(in["data_source"].([]interface{}))
-	if err != nil {
-		return nil, err
+	if v, ok := in["data_source"].([]interface{}); ok && len(v) > 0 {
+		dataSource, err := expandTypedLocalObjectReference(v)
+		if err != nil {
+			return nil, err
+		}
+		obj.DataSource = dataSource
+	}
+	if v, ok := in["data_source_ref"].([]interface{}); ok && len(v) > 0 {
+		dataSourceRef, err := expandTypedObjectReference(v)
+		if err != nil {
+			return nil, err
+		}
+		obj.DataSourceRef = dataSourceRef
 	}
 	dataSourceRef, err := expandTypedObjectReference(in["data_source_ref"].([]interface{}))
 	if err != nil {
 		return nil, err
 	}
 	obj.AccessModes = expandPersistentVolumeAccessModes(in["access_modes"].(*schema.Set).List())
-	obj.DataSource = dataSource
 	obj.DataSourceRef = dataSourceRef
 	obj.Resources = *resourceRequirements
 	if v, ok := in["selector"].([]interface{}); ok && len(v) > 0 {
